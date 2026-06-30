@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ascension">
+<meta name="theme-color" content="#0a0c10">
+<title>Project Ascension</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0a0c10;
+  --panel:   #0f1219;
+  --border:  #1e2535;
+  --gold:    #d4a843;
+  --gold2:   #8a6b25;
+  --teal:    #2dd4bf;
+  --red:     #f87171;
+  --purple:  #a78bfa;
+  --green:   #4ade80;
+  --blue:    #60a5fa;
+  --orange:  #fb923c;
+  --text:    #e2e8f0;
+  --muted:   #64748b;
+  --str:     #f87171;
+  --int:     #60a5fa;
+  --wlt:     #4ade80;
+  --vit:     #a78bfa;
+  --cha:     #fb923c;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overflow: hidden; }
+
+/* STARFIELD */
+#starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 20% 40%, #0d1528 0%, #0a0c10 65%); }
+.star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle var(--d) ease-in-out infinite alternate; opacity: var(--o); }
+@keyframes twinkle { to { opacity: calc(var(--o) * 0.15); } }
+
+/* SHELL */
+#shell { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; }
+
+/* TOP BAR */
+#topbar {
+  padding: calc(var(--safe-top) + 14px) 16px 12px;
+  background: rgba(10,12,16,.88);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.lvl-dot {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold2), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Cinzel', serif; font-size: 18px; font-weight: 900;
+  color: #0a0c10; flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(212,168,67,.4);
+}
+.title-block { flex: 1; min-width: 0; }
+.char-name { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.char-class { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--teal); letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+.xp-mini { margin-top: 5px; }
+.xp-mini-bar { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.xp-mini-fill { height: 100%; background: linear-gradient(90deg, var(--gold2), var(--gold)); border-radius: 99px; transition: width .5s; }
+.xp-mini-lbl { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 2px; }
+.today-block { text-align: right; flex-shrink: 0; }
+.today-xp { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--gold); font-weight: 600; }
+.today-lbl { font-size: 9px; color: var(--muted); }
+
+/* CONTENT */
+#content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 14px 13px 20px; }
+* { scrollbar-width: none; } *::-webkit-scrollbar { display: none; }
+
+/* BOTTOM NAV */
+#bottomnav {
+  display: flex; background: rgba(10,12,16,.92);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  padding: 6px 0 calc(var(--safe-bot) + 4px); flex-shrink: 0;
+}
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; background: none; border: none; cursor: pointer; color: var(--muted); transition: color .2s; min-height: 52px; }
+.nav-btn.active { color: var(--gold); }
+.nav-icon { font-size: 22px; line-height: 1; }
+.nav-label { font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+
+/* VIEWS */
+.view { display: none; } .view.active { display: block; }
+
+/* CARD */
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 13px; }
+.card-title { font-family: 'Cinzel', serif; font-size: 11px; font-weight: 600; color: var(--gold); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+
+/* STATS */
+.stat-line { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.stat-line:last-child { margin-bottom: 0; }
+.stat-emoji { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+.stat-info { flex: 1; min-width: 0; }
+.stat-name-m { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+.stat-bar-m { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.stat-fill-m { height: 100%; border-radius: 99px; transition: width .5s; }
+.stat-num { font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 600; min-width: 28px; text-align: right; }
+
+/* CLASS TREE */
+.class-tree { display: flex; flex-direction: column; }
+.tree-start { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); margin-left: 9px; box-shadow: 0 0 8px rgba(212,168,67,.5); }
+.cnode { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-left: 2px solid var(--border); margin-left: 14px; padding-left: 17px; position: relative; }
+.cnode::before { content:''; position: absolute; left: -1px; top: 50%; width: 11px; height: 2px; background: var(--border); transform: translateY(-50%); }
+.cnode.done { border-left-color: var(--gold); } .cnode.done::before { background: var(--gold); }
+.cnode.cur  { border-left-color: var(--teal); } .cnode.cur::before  { background: var(--teal); }
+.cdot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); position: absolute; left: -5px; flex-shrink: 0; }
+.cnode.done .cdot { background: var(--gold); box-shadow: 0 0 6px rgba(212,168,67,.5); }
+.cnode.cur  .cdot { background: var(--teal); box-shadow: 0 0 8px rgba(45,212,191,.6); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 5px rgba(45,212,191,.4)} 50%{box-shadow:0 0 14px rgba(45,212,191,.9)} }
+.clbl { font-size: 13px; } .clbl.done { color: var(--gold); } .clbl.cur { color: var(--teal); font-weight: 600; } .clbl.fut { color: var(--muted); }
+
+/* STREAKS */
+.s-section { margin-bottom: 14px; }
+.s-section:last-child { margin-bottom: 0; }
+.s-lbl { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 7px; }
+.s-row { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; }
+.s-day { aspect-ratio: 1; border-radius: 7px; background: var(--border); cursor: pointer; transition: all .15s; min-height: 38px; }
+.s-day.hit { background: var(--green); box-shadow: 0 0 7px rgba(74,222,128,.35); }
+.s-day.dim { opacity: .2; pointer-events: none; }
+.s-lbls { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; margin-top: 4px; }
+.s-dl { font-size: 9px; color: var(--muted); text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+/* XP LOG */
+.xp-entry { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.xp-entry:last-child { border-bottom: none; }
+.xp-amt { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); min-width: 48px; }
+
+/* QUESTS */
+.quest-item { display: flex; align-items: center; gap: 11px; padding: 13px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); margin-bottom: 8px; cursor: pointer; transition: all .15s; min-height: 54px; }
+.quest-item:active { transform: scale(.98); opacity: .85; }
+.quest-item.done { opacity: .45; }
+.quest-item.done .qname { text-decoration: line-through; color: var(--muted); }
+.qcheck { width: 24px; height: 24px; border: 2px solid var(--border); border-radius: 6px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all .2s; }
+.quest-item.done .qcheck { background: var(--gold); border-color: var(--gold); color: #0a0c10; }
+.qname { font-size: 14px; font-weight: 500; flex: 1; line-height: 1.3; }
+.qxp { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); white-space: nowrap; }
+.qmeta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* SECTION LABEL */
+.slbl { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin: 12px 0 7px; }
+
+/* SCHEDULE */
+.day-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 13px; }
+.dpill { flex-shrink: 0; padding: 8px 14px; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; white-space: nowrap; font-family: 'Inter', sans-serif; }
+.dpill.active { background: var(--gold); border-color: var(--gold); color: #0a0c10; }
+.tl { padding-left: 16px; border-left: 2px solid var(--border); margin-left: 9px; }
+.ti { display: flex; gap: 10px; padding: 10px 0; position: relative; }
+.tdot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); position: absolute; left: -21px; top: 15px; }
+.ti.gym .tdot   { background: var(--str); box-shadow: 0 0 6px rgba(248,113,113,.5); }
+.ti.study .tdot { background: var(--int); box-shadow: 0 0 6px rgba(96,165,250,.5); }
+.ti.food .tdot  { background: var(--wlt); box-shadow: 0 0 6px rgba(74,222,128,.5); }
+.ti.rest .tdot  { background: var(--purple); box-shadow: 0 0 6px rgba(167,139,250,.5); }
+.ti.work .tdot  { background: var(--gold); }
+.ti.sleep .tdot { background: var(--muted); }
+.ttime { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); min-width: 44px; padding-top: 2px; flex-shrink: 0; }
+.ttitle { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.tdesc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.txp { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); margin-top: 3px; }
+.tmin { background: rgba(45,212,191,.06); border: 1px dashed rgba(45,212,191,.3); border-radius: 7px; padding: 5px 9px; font-size: 11px; color: var(--teal); margin-top: 5px; }
+.ti.gym .ttitle   { color: var(--str); }
+.ti.study .ttitle { color: var(--int); }
+.ti.food .ttitle  { color: var(--wlt); }
+.ti.rest .ttitle  { color: var(--purple); }
+.ti.work .ttitle  { color: var(--gold); }
+
+/* BOSSES */
+.boss-card { border: 1px solid var(--border); border-radius: 14px; background: var(--bg); padding: 14px; margin-bottom: 10px; position: relative; overflow: hidden; }
+.boss-card::before { content:''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--c, var(--gold)); }
+.bname { font-family: 'Cinzel', serif; font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.breward { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); }
+.btrack { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+.bfill { height: 100%; border-radius: 99px; transition: width .5s; }
+.bpct { font-size: 10px; color: var(--muted); margin-top: 3px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+.bslain { color: var(--green); font-size: 12px; margin-top: 4px; font-weight: 600; }
+.slaybtn { width: 100%; margin-top: 10px; padding: 13px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
+.slaybtn:active { opacity: .8; transform: scale(.98); }
+input[type=range] { -webkit-appearance: none; width: 100%; height: 5px; background: var(--border); border-radius: 99px; outline: none; margin-top: 10px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); cursor: pointer; }
+
+/* RULES */
+.rule-card { background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.rnum { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--gold); letter-spacing: .1em; margin-bottom: 3px; }
+.rtxt { font-size: 14px; line-height: 1.5; }
+.rsub { font-size: 12px; color: var(--muted); margin-top: 3px; font-style: italic; }
+.min-banner { background: rgba(45,212,191,.06); border: 1px dashed rgba(45,212,191,.3); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--teal); margin-bottom: 8px; line-height: 1.5; }
+
+/* REWARDS */
+.rwitem { display: flex; align-items: center; gap: 11px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 7px; }
+.rwlvl { font-family: 'Cinzel', serif; font-size: 12px; color: var(--gold); min-width: 54px; }
+.rwitem.locked { opacity: .38; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.badge-gold { background: rgba(212,168,67,.15); color: var(--gold); border: 1px solid rgba(212,168,67,.3); }
+
+/* ADHD BANNER */
+.abanner { background: linear-gradient(135deg,rgba(212,168,67,.08),rgba(45,212,191,.05)); border: 1px solid rgba(212,168,67,.2); border-radius: 12px; padding: 11px 13px; font-size: 13px; line-height: 1.6; margin-bottom: 13px; }
+.abanner strong { color: var(--gold); }
+
+/* TOAST */
+#toast { position: fixed; bottom: calc(68px + var(--safe-bot) + 12px); left: 50%; transform: translateX(-50%) translateY(16px); background: var(--panel); border: 1px solid var(--gold); border-radius: 99px; padding: 10px 20px; font-size: 13px; color: var(--gold); font-family: 'JetBrains Mono', monospace; opacity: 0; transition: all .3s cubic-bezier(.34,1.56,.64,1); z-index: 999; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 24px rgba(0,0,0,.5); }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="starfield"></div>
+<div id="shell">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div class="lvl-dot" id="lvl-badge">1</div>
+    <div class="title-block">
+      <div class="char-name">Project Ascension</div>
+      <div class="char-class">⚙ IT Apprentice</div>
+      <div class="xp-mini">
+        <div class="xp-mini-bar"><div class="xp-mini-fill" id="xp-fill" style="width:0%"></div></div>
+        <div class="xp-mini-lbl" id="xp-lbl">0 / 500 XP</div>
+      </div>
+    </div>
+    <div class="today-block">
+      <div class="today-xp" id="today-xp">+0</div>
+      <div class="today-lbl">TODAY</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- CHARACTER -->
+    <div id="view-character" class="view active">
+      <div class="card">
+        <div class="card-title">📊 Core Stats</div>
+        <div id="stat-rows"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🗂 Class Progression</div>
+        <div class="class-tree">
+          <div class="tree-start"></div>
+          <div class="cnode done"><div class="cdot"></div><span class="clbl done">Help Desk Specialist</span></div>
+          <div class="cnode cur"><div class="cdot"></div><span class="clbl cur">⭐ IT Apprentice (Now)</span></div>
+          <div class="cnode"><div class="cdot"></div><span class="clbl fut">Systems Administrator</span></div>
+          <div class="cnode"><div class="cdot"></div><span class="clbl fut">Cloud Technician</span></div>
+          <div class="cnode"><div class="cdot"></div><span class="clbl fut">Cloud Engineer</span></div>
+          <div class="cnode"><div class="cdot"></div><span class="clbl fut">Senior Cloud Engineer</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔥 Weekly Streaks</div>
+        <div class="s-section">
+          <div class="s-lbl">Gym — Mon / Tue / Thu / Fri</div>
+          <div class="s-row" id="sg">
+            <div class="s-day" onclick="tog(this,'g',0)"></div>
+            <div class="s-day" onclick="tog(this,'g',1)"></div>
+            <div class="s-day dim"></div>
+            <div class="s-day" onclick="tog(this,'g',3)"></div>
+            <div class="s-day" onclick="tog(this,'g',4)"></div>
+            <div class="s-day dim"></div>
+            <div class="s-day dim"></div>
+          </div>
+          <div class="s-lbls"><div class="s-dl">M</div><div class="s-dl">T</div><div class="s-dl">W</div><div class="s-dl">Th</div><div class="s-dl">F</div><div class="s-dl">Sa</div><div class="s-dl">Su</div></div>
+        </div>
+        <div class="s-section">
+          <div class="s-lbl">Six Sigma Study — All Days</div>
+          <div class="s-row" id="ss">
+            <div class="s-day" onclick="tog(this,'s',0)"></div>
+            <div class="s-day" onclick="tog(this,'s',1)"></div>
+            <div class="s-day" onclick="tog(this,'s',2)"></div>
+            <div class="s-day" onclick="tog(this,'s',3)"></div>
+            <div class="s-day" onclick="tog(this,'s',4)"></div>
+            <div class="s-day" onclick="tog(this,'s',5)"></div>
+            <div class="s-day" onclick="tog(this,'s',6)"></div>
+          </div>
+          <div class="s-lbls"><div class="s-dl">M</div><div class="s-dl">T</div><div class="s-dl">W</div><div class="s-dl">Th</div><div class="s-dl">F</div><div class="s-dl">Sa</div><div class="s-dl">Su</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📜 XP Log</div>
+        <div id="xp-log"><div style="color:var(--muted);font-size:13px;text-align:center;padding:14px 0">No XP yet. Complete quests to begin.</div></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div id="view-schedule" class="view">
+      <div class="abanner"><strong>⚡ System, not schedule.</strong> Rhythm over perfection. A boring day following this beats a chaotic day winging it.</div>
+      <div class="day-scroll">
+        <button class="dpill active" onclick="showDay('wd',this)">Mon/Tue/Thu/Fri</button>
+        <button class="dpill" onclick="showDay('wed',this)">Wednesday</button>
+        <button class="dpill" onclick="showDay('sat',this)">Saturday</button>
+        <button class="dpill" onclick="showDay('sun',this)">Sunday</button>
+      </div>
+      <div id="sd-wd" class="card">
+        <div class="card-title">📅 Gym Day Schedule</div>
+        <div class="tl">
+          <div class="ti work"><div class="tdot"></div><div class="ttime">7:30</div><div><div class="ttitle">Wake Up & Ship Out</div><div class="tdesc">Bathroom → dressed → breakfast → leave. No morning scroll.</div><div class="txp">+5 XP no-scroll bonus</div></div></div>
+          <div class="ti work"><div class="tdot"></div><div class="ttime">8:00</div><div><div class="ttitle">Work</div><div class="tdesc">Stay focused. Walk 10 min at lunch if you can.</div><div class="txp">+40 XP</div></div></div>
+          <div class="ti rest"><div class="tdot"></div><div class="ttime">4:30</div><div><div class="ttitle">Decompress</div><div class="tdesc">Get home. 20–30 min transition. Don't study yet.</div></div></div>
+          <div class="ti gym"><div class="tdot"></div><div class="ttime">5:30</div><div><div class="ttitle">💪 GYM</div><div class="tdesc">One goal: show up. Even on bad days.</div><div class="txp">+50 XP full · +10 XP stretch</div><div class="tmin">⚡ Minimum: just walk in → +10 XP</div></div></div>
+          <div class="ti food"><div class="tdot"></div><div class="ttime">7:00</div><div><div class="ttitle">🍳 Dinner</div><div class="tdesc">Reheat from meal prep. 10–20 min max. No fast food.</div><div class="txp">+30 XP cook · +20 XP no fast food</div></div></div>
+          <div class="ti study"><div class="tdot"></div><div class="ttime">7:45</div><div><div class="ttitle">🧠 Six Sigma Power Hour</div><div class="tdesc">Phone in another room. No YouTube. No Discord. When it ends — done. No guilt.</div><div class="txp">+50 XP · Module done: +100 XP</div><div class="tmin">⚡ Minimum: 10 minutes → +10 XP</div></div></div>
+          <div class="ti rest"><div class="tdot"></div><div class="ttime">8:45</div><div><div class="ttitle">🎮 Free Time — Earned</div><div class="tdesc">Games. Anime. YouTube. Friends. You already hit your priorities.</div></div></div>
+          <div class="ti sleep"><div class="tdot"></div><div class="ttime">11:15</div><div><div class="ttitle">Bedtime Routine</div><div class="tdesc">Brush teeth → set clothes → lights down → phone away.</div><div class="txp">+20 XP 8hr sleep</div></div></div>
+        </div>
+      </div>
+      <div id="sd-wed" class="card" style="display:none">
+        <div class="card-title">🛡 Wednesday — Recovery</div>
+        <div class="tl">
+          <div class="ti work"><div class="tdot"></div><div class="ttime">8:00</div><div><div class="ttitle">Work</div><div class="txp">+40 XP</div></div></div>
+          <div class="ti rest"><div class="tdot"></div><div class="ttime">4:30</div><div><div class="ttitle">No gym — fully decompress</div><div class="tdesc">Intentional recovery. Body and brain need this.</div></div></div>
+          <div class="ti food"><div class="tdot"></div><div class="ttime">6:00</div><div><div class="ttitle">🍳 Batch Cook</div><div class="tdesc">Cook for Thu & Fri. The move that saves money all week.</div><div class="txp">+75 XP meal prep</div></div></div>
+          <div class="ti study"><div class="tdot"></div><div class="ttime">7:00</div><div><div class="ttitle">🧠 Six Sigma Power Hour</div><div class="tdesc">Same rules: phone away, one hour, done.</div><div class="txp">+50 XP</div></div></div>
+          <div class="ti rest"><div class="tdot"></div><div class="ttime">8:00</div><div><div class="ttitle">🎮 3 Hours Free — Fully Earned</div></div></div>
+        </div>
+      </div>
+      <div id="sd-sat" class="card" style="display:none">
+        <div class="card-title">🌟 Saturday — Life Day</div>
+        <div class="tl">
+          <div class="ti food"><div class="tdot"></div><div class="ttime">Morning</div><div><div class="ttitle">Life Admin</div><div class="tdesc">Laundry · Groceries · Clean room · Car if needed</div><div class="txp">+25 XP laundry · +30 XP clean</div></div></div>
+          <div class="ti food"><div class="tdot"></div><div class="ttime">Afternoon</div><div><div class="ttitle">Meal Prep + Optional Gym</div><div class="tdesc">Prep for the week. Light cardio optional — no pressure.</div><div class="txp">+75 XP meal prep</div></div></div>
+          <div class="ti rest"><div class="tdot"></div><div class="ttime">Evening</div><div><div class="ttitle">Whatever You Want</div></div></div>
+        </div>
+      </div>
+      <div id="sd-sun" class="card" style="display:none">
+        <div class="card-title">🔄 Sunday — Reset Day</div>
+        <div class="abanner" style="margin-bottom:12px"><strong>1 hour of prep = a structured week.</strong> Highest-leverage hour of your week.</div>
+        <div class="tl">
+          <div class="ti food"><div class="tdot"></div><div class="ttime">~1 hr</div><div><div class="ttitle">Reset Ritual</div><div class="tdesc">✅ Meal prep &nbsp;✅ Pack lunches &nbsp;✅ Set work clothes<br>✅ Review Six Sigma goals &nbsp;✅ Clean desk &nbsp;✅ Check finances</div><div class="txp">+75 XP prep · +30 XP clean · +15 XP finance check</div></div></div>
+          <div class="ti rest"><div class="tdot"></div><div class="ttime">Rest</div><div><div class="ttitle">🎮 Full Rest — No Guilt</div><div class="tdesc">You prepared. The week is set. Enjoy Sunday.</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUESTS -->
+    <div id="view-quests" class="view">
+      <div class="abanner"><strong>📋 Daily Win Checklist</strong> — 5 out of 7? That's a win. Don't let one miss ruin the day.</div>
+      <div class="slbl">Daily Quests</div>
+      <div id="dq"></div>
+      <div class="slbl">Weekly Quests</div>
+      <div id="wq"></div>
+      <div class="slbl">Side Quests</div>
+      <div id="sq"></div>
+    </div>
+
+    <!-- BOSSES -->
+    <div id="view-bosses" class="view">
+      <div class="abanner"><strong>⚔️ Boss Battles</strong> — Big milestones. Massive XP. Chip away every day.</div>
+      <div id="boss-list"></div>
+    </div>
+
+    <!-- RULES -->
+    <div id="view-rules" class="view">
+      <div class="card">
+        <div class="card-title">🧠 ADHD Combat Rules</div>
+        <div class="rule-card"><div class="rnum">RULE 01</div><div class="rtxt">Never ask "Do I feel like it?"</div><div class="rsub" style="color:var(--gold);font-style:normal;margin-top:4px">Ask: "What does Future Me need?"</div></div>
+        <div class="rule-card"><div class="rnum">RULE 02</div><div class="rtxt">Under 2 minutes? Do it now.</div><div class="rsub">Put the glass in the sink. Reply to the text. Hang the shirt.</div></div>
+        <div class="rule-card"><div class="rnum">RULE 03</div><div class="rtxt">Phone in another room while studying.</div><div class="rsub">Don't rely on willpower. Remove the temptation.</div></div>
+        <div class="rule-card"><div class="rnum">RULE 04</div><div class="rtxt">Don't miss twice.</div><div class="rsub" style="color:var(--red);font-style:normal">Skip one? Fine. Never skip the next one.</div></div>
+        <div class="rule-card"><div class="rnum">RULE 05</div><div class="rtxt">Momentum over perfection.</div><div class="rsub">20 min workout beats nothing. 30 min study beats zero.</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Minimum Mode</div>
+        <div class="min-banner">💪 Gym → Just walk in. <strong>+10 XP. Habit kept.</strong></div>
+        <div class="min-banner">🧠 Six Sigma → 10 minutes counts. <strong>+10 XP.</strong></div>
+        <div class="min-banner">🍳 Cooking → Anything at home. <strong>+10 XP.</strong></div>
+        <div class="min-banner">🧹 Cleaning → 5 minutes tidying. <strong>+10 XP.</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🎁 Level Rewards</div>
+        <div id="rw-list"></div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottomnav">
+    <button class="nav-btn active" onclick="switchTab('character',this)"><div class="nav-icon">⚔️</div><div class="nav-label">Hero</div></button>
+    <button class="nav-btn" onclick="switchTab('schedule',this)"><div class="nav-icon">📅</div><div class="nav-label">Schedule</div></button>
+    <button class="nav-btn" onclick="switchTab('quests',this)"><div class="nav-icon">📋</div><div class="nav-label">Quests</div></button>
+    <button class="nav-btn" onclick="switchTab('bosses',this)"><div class="nav-icon">🐉</div><div class="nav-label">Bosses</div></button>
+    <button class="nav-btn" onclick="switchTab('rules',this)"><div class="nav-icon">🧠</div><div class="nav-label">Rules</div></button>
+  </nav>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const DEF={totalXp:0,todayXp:0,stats:{str:1,int:1,wlt:1,vit:1,cha:1},xpLog:[],quests:{},weeklyQ:{},sideQ:{},bosses:{sixsigma:0,save1k:0,cert:0,cloud:0},bossSlain:{},gymS:[false,false,false,false,false,false,false],studyS:[false,false,false,false,false,false,false],lastDailyReset:0,lastWeeklyReset:0};
+let S=(()=>{try{const d=JSON.parse(localStorage.getItem('rpg_m')||'{}');return Object.assign({},DEF,d,{stats:Object.assign({},DEF.stats,d.stats),bosses:Object.assign({},DEF.bosses,d.bosses),bossSlain:Object.assign({},DEF.bossSlain,d.bossSlain),quests:d.quests||{},weeklyQ:d.weeklyQ||{},sideQ:d.sideQ||{},gymS:d.gymS||DEF.gymS,studyS:d.studyS||DEF.studyS,xpLog:d.xpLog||[],lastDailyReset:d.lastDailyReset||0,lastWeeklyReset:d.lastWeeklyReset||0});}catch(e){return Object.assign({},DEF);}})();
+function save(){localStorage.setItem('rpg_m',JSON.stringify(S));}
+
+// ── DAILY RESET at 7:00 AM ──
+function getResetStamp(){
+  // Returns the timestamp of the most recent 7am
+  const now=new Date();
+  const reset=new Date(now);
+  reset.setHours(7,0,0,0);
+  if(now<reset) reset.setDate(reset.getDate()-1); // before 7am = use yesterday's 7am
+  return reset.getTime();
+}
+function getWeeklyResetStamp(){
+  // Returns timestamp of most recent Monday 7am
+  const now=new Date();
+  const day=now.getDay(); // 0=Sun,1=Mon...
+  const diff=day===0?6:day-1; // days since last Monday
+  const monday=new Date(now);
+  monday.setDate(now.getDate()-diff);
+  monday.setHours(7,0,0,0);
+  if(now<monday) monday.setDate(monday.getDate()-7);
+  return monday.getTime();
+}
+function checkResets(){
+  const dailyStamp=getResetStamp();
+  const weeklyStamp=getWeeklyResetStamp();
+  let changed=false;
+  if(S.lastDailyReset<dailyStamp){
+    // Only clear quest checkboxes — XP and streaks are permanent
+    S.quests={};
+    S.lastDailyReset=dailyStamp;
+    changed=true;
+  }
+  if(S.lastWeeklyReset<weeklyStamp){
+    // Only clear weekly quest checkboxes — streaks stay
+    S.weeklyQ={};
+    S.lastWeeklyReset=weeklyStamp;
+    changed=true;
+  }
+  if(changed) save();
+}
+checkResets();
+// Also check on visibility change (when user opens the app after sleeping)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkResets();renderAll();}});
+const XPL=500;
+function lvl(x){return Math.floor(x/XPL)+1;}
+
+const STATS=[{k:'str',icon:'💪',name:'Strength',c:'var(--str)'},{k:'int',icon:'🧠',name:'Intelligence',c:'var(--int)'},{k:'wlt',icon:'💰',name:'Wealth',c:'var(--wlt)'},{k:'vit',icon:'❤️',name:'Vitality',c:'var(--vit)'},{k:'cha',icon:'🤝',name:'Charisma',c:'var(--cha)'}];
+const DQ=[{id:'work',name:'Show up to work',xp:40,stat:'wlt',icon:'💼'},{id:'gym',name:'Complete gym workout',xp:50,stat:'str',icon:'💪'},{id:'gym_str',name:'Stretch after gym',xp:10,stat:'str',icon:'🧘'},{id:'study60',name:'Study Six Sigma 60 min',xp:50,stat:'int',icon:'🧠'},{id:'cook',name:'Cook dinner at home',xp:30,stat:'wlt',icon:'🍳'},{id:'nofastfood',name:'No fast food today',xp:20,stat:'wlt',icon:'🚫'},{id:'water',name:'Drink enough water',xp:10,stat:'vit',icon:'💧'},{id:'sleep',name:'8 hours sleep',xp:20,stat:'vit',icon:'😴'},{id:'teeth',name:'Brush teeth',xp:5,stat:'vit',icon:'🦷'},{id:'clean5',name:'5 min tidy up',xp:10,stat:'vit',icon:'🧹'},{id:'walk',name:'Walk 10 min at lunch',xp:10,stat:'str',icon:'🚶'},{id:'noscroll',name:'No morning scroll',xp:5,stat:'cha',icon:'📵'}];
+const WQ=[{id:'wk_gym',name:'4 Gym sessions this week',xp:250},{id:'wk_study',name:'5 Study sessions this week',xp:300},{id:'wk_cook',name:'Cook at home 6 nights',xp:250},{id:'wk_spend',name:'No impulse purchases',xp:150}];
+const SQ=[{id:'sq_car',name:'Clean car',xp:30},{id:'sq_desk',name:'Organize desktop',xp:20},{id:'sq_read',name:'Read one chapter',xp:20},{id:'sq_help',name:'Help someone out',xp:25},{id:'sq_nosoda',name:'No soda today',xp:15},{id:'sq_laund',name:'Do laundry',xp:25},{id:'sq_dishes',name:'Do the dishes',xp:15},{id:'sq_trash',name:'Take trash out',xp:10},{id:'sq_journal',name:'Write in a journal',xp:15},{id:'sq_it',name:'Practice a new IT skill',xp:40}];
+const BOSSES=[{id:'sixsigma',name:'⚡ Six Sigma Certification',reward:1000,color:'var(--blue)',desc:'Study sessions & modules'},{id:'save1k',name:'💰 Save $1,000',reward:1500,color:'var(--green)',desc:'Track toward $1k saved'},{id:'cert',name:'🏆 First IT Cert After Six Sigma',reward:2000,color:'var(--purple)',desc:'Cloud or systems cert'},{id:'cloud',name:'🌩 Land Cloud Engineer Role',reward:10000,color:'var(--gold)',desc:'The Legendary Achievement — Final Boss'}];
+const REWARDS=[{lvl:5,r:'🎽 New gym shirt or gear'},{lvl:10,r:'🍽 Nice dinner out'},{lvl:15,r:'🎮 New video game'},{lvl:20,r:'⌨️ Mechanical keyboard'},{lvl:30,r:'✈️ Weekend trip'}];
+
+function renderAll(){
+  const l=lvl(S.totalXp),xi=S.totalXp%XPL;
+  document.getElementById('lvl-badge').textContent=l;
+  document.getElementById('xp-fill').style.width=(xi/XPL*100)+'%';
+  document.getElementById('xp-lbl').textContent=xi+' / '+XPL+' XP';
+  document.getElementById('today-xp').textContent='+'+S.todayXp;
+  const mx=Math.max(...Object.values(S.stats),10);
+  document.getElementById('stat-rows').innerHTML=STATS.map(s=>`<div class="stat-line"><span class="stat-emoji">${s.icon}</span><div class="stat-info"><div class="stat-name-m">${s.name}</div><div class="stat-bar-m"><div class="stat-fill-m" style="width:${Math.min(100,(S.stats[s.k]/mx)*100)}%;background:${s.c}"></div></div></div><div class="stat-num" style="color:${s.c}">${S.stats[s.k]}</div></div>`).join('');
+  ['g','s'].forEach(t=>{
+    const arr=t==='g'?S.gymS:S.studyS;
+    const rows=document.getElementById(t==='g'?'sg':'ss').children;
+    for(let i=0;i<7;i++){if(rows[i]&&!rows[i].classList.contains('dim'))rows[i].classList.toggle('hit',!!arr[i]);}
+  });
+  renderLog();renderQ();renderBosses();renderRw();
+}
+
+function renderLog(){
+  const el=document.getElementById('xp-log');
+  if(!S.xpLog.length){el.innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:14px 0">No XP yet. Complete quests to begin.</div>';return;}
+  el.innerHTML=S.xpLog.slice(-8).reverse().map(e=>`<div class="xp-entry"><span style="font-size:16px">${e.icon||'⚡'}</span><span style="flex:1;font-size:13px">${e.name}</span><span class="xp-amt">+${e.xp} XP</span></div>`).join('');
+}
+
+function qH(q,done,fn){return`<div class="quest-item ${done?'done':''}" onclick="${fn}('${q.id}')"><div class="qcheck">${done?'✓':''}</div><div style="flex:1"><div class="qname">${q.icon||'📌'} ${q.name}</div>${q.stat?`<div class="qmeta">Raises ${q.stat.toUpperCase()}</div>`:''}</div><div class="qxp">+${q.xp} XP</div></div>`;}
+function renderQ(){
+  document.getElementById('dq').innerHTML=DQ.map(q=>qH(q,!!S.quests[q.id],'tDQ')).join('');
+  document.getElementById('wq').innerHTML=WQ.map(q=>qH(q,!!S.weeklyQ[q.id],'tWQ')).join('');
+  document.getElementById('sq').innerHTML=SQ.map(q=>qH(q,!!S.sideQ[q.id],'tSQ')).join('');
+}
+function renderBosses(){
+  document.getElementById('boss-list').innerHTML=BOSSES.map(b=>{const p=S.bosses[b.id]||0,sl=S.bossSlain[b.id];return`<div class="boss-card" style="--c:${b.color}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="bname" style="color:${b.color}">${b.name}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${b.desc}</div>${sl?'<div class="bslain">✅ DEFEATED</div>':''}</div><div class="breward" style="white-space:nowrap">+${b.reward.toLocaleString()} XP</div></div>${!sl?`<div class="btrack"><div class="bfill" style="width:${p}%;background:${b.color}"></div></div><div class="bpct">${p}% HP Drained</div><input type="range" min="0" max="100" value="${p}" oninput="updB('${b.id}',this.value)"><button class="slaybtn" style="background:${b.color};color:#0a0c10" onclick="slayB('${b.id}',${b.reward})">⚔️ SLAY BOSS</button>`:''}</div>`;}).join('');
+}
+function renderRw(){const l=lvl(S.totalXp);document.getElementById('rw-list').innerHTML=REWARDS.map(r=>`<div class="rwitem ${l>=r.lvl?'unlocked':'locked'}"><span class="rwlvl">Level ${r.lvl}</span><span style="flex:1;font-size:13px">${r.r}</span>${l>=r.lvl?'<span class="badge badge-gold">UNLOCKED</span>':'<span style="font-size:10px;color:var(--muted)">Locked</span>'}</div>`).join('');}
+
+function gainXp(amt,name,icon,stat){S.totalXp+=amt;S.todayXp+=amt;S.xpLog.push({xp:amt,name,icon:icon||'⚡'});if(stat&&S.stats[stat]!==undefined)S.stats[stat]=Math.min(99,S.stats[stat]+Math.ceil(amt/20));save();toast('+'+amt+' XP — '+name);checkLvl();renderAll();}
+function loseXp(amt,stat){S.totalXp=Math.max(0,S.totalXp-amt);S.todayXp=Math.max(0,S.todayXp-amt);if(stat&&S.stats[stat]!==undefined)S.stats[stat]=Math.max(1,S.stats[stat]-Math.ceil(amt/20));save();renderAll();}
+let pLvl=0;
+function checkLvl(){const l=lvl(S.totalXp);if(l>pLvl&&pLvl>0)toast('⬆️ LEVEL UP! Level '+l+'!',3000);pLvl=l;}
+function tDQ(id){const q=DQ.find(x=>x.id===id);if(!q)return;if(S.quests[id]){delete S.quests[id];loseXp(q.xp,q.stat);}else{S.quests[id]=true;gainXp(q.xp,q.name,q.icon,q.stat);}}
+function tWQ(id){const q=WQ.find(x=>x.id===id);if(!q)return;if(S.weeklyQ[id]){delete S.weeklyQ[id];loseXp(q.xp);}else{S.weeklyQ[id]=true;gainXp(q.xp,q.name,'📅');}}
+function tSQ(id){const q=SQ.find(x=>x.id===id);if(!q)return;if(S.sideQ[id]){delete S.sideQ[id];loseXp(q.xp);}else{S.sideQ[id]=true;gainXp(q.xp,q.name,'🎲');}}
+function updB(id,v){S.bosses[id]=parseInt(v);save();}
+function slayB(id,reward){if(S.bossSlain[id])return;S.bossSlain[id]=true;S.bosses[id]=100;gainXp(reward,BOSSES.find(b=>b.id===id).name,'⚔️');renderBosses();}
+function tog(el,t,i){const arr=t==='g'?S.gymS:S.studyS;arr[i]=!arr[i];el.classList.toggle('hit',arr[i]);save();renderAll();}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if(btn)btn.classList.add('active');
+  document.getElementById('content').scrollTop=0;
+}
+function showDay(day,btn){
+  ['wd','wed','sat','sun'].forEach(d=>{const el=document.getElementById('sd-'+d);if(el)el.style.display=d===day?'block':'none';});
+  document.querySelectorAll('.dpill').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+}
+
+let tt;
+function toast(msg,dur=1800){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),dur);}
+
+(function(){const sf=document.getElementById('starfield');for(let i=0;i<70;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*1.8+.4;s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--o:${Math.random()*.6+.1};--d:${Math.random()*4+2}s`;sf.appendChild(s);}})();
+pLvl=lvl(S.totalXp);
+renderAll();
+</script>
+</body>
+</html>
